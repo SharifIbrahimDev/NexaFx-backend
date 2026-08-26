@@ -34,22 +34,36 @@ describe('I18n Integration', () => {
   });
 
   it('should translate correct keys in English (fallback)', async () => {
-    const text = await i18nService.translate('auth.LOGIN_OTP_SENT', { lang: 'en' });
-    expect(text).toBe('If an account exists with this email, an OTP has been sent.');
+    const text = i18nService.translate('auth.LOGIN_OTP_SENT', {
+      lang: 'en',
+    });
+    expect(text).toBe(
+      'If an account exists with this email, an OTP has been sent.',
+    );
   });
 
   it('should translate correct keys in French', async () => {
-    const text = await i18nService.translate('auth.LOGIN_OTP_SENT', { lang: 'fr' });
-    expect(text).toBe('Si un compte existe avec cet e-mail, un code OTP a été envoyé.');
+    const text = i18nService.translate('auth.LOGIN_OTP_SENT', {
+      lang: 'fr',
+    });
+    expect(text).toBe(
+      'Si un compte existe avec cet e-mail, un code OTP a été envoyé.',
+    );
   });
 
   it('should translate correct keys in Arabic', async () => {
-    const text = await i18nService.translate('auth.LOGIN_OTP_SENT', { lang: 'ar' });
-    expect(text).toBe('إذا كان الحساب موجودًا بهذا البريد الإلكتروني، فقد تم إرسال رمز التحقق.');
+    const text = i18nService.translate('auth.LOGIN_OTP_SENT', {
+      lang: 'ar',
+    });
+    expect(text).toBe(
+      'إذا كان الحساب موجودًا بهذا البريد الإلكتروني، فقد تم إرسال رمز التحقق.',
+    );
   });
 
   it('should silently fall back to English for missing keys', async () => {
-    const text = await i18nService.translate('errors.NON_EXISTENT_KEY', { lang: 'fr' });
+    const text = i18nService.translate('errors.NON_EXISTENT_KEY', {
+      lang: 'fr',
+    });
     expect(text).toBeDefined();
     expect(typeof text).toBe('string');
   });

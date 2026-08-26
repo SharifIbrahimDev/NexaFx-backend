@@ -5,6 +5,7 @@ import {
   BadRequestException,
   UnauthorizedException,
 } from '@nestjs/common';
+import * as StellarSdk from 'stellar-sdk';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository, LessThan } from 'typeorm';
 import { WalletConnectSession } from './entities/walletconnect-session.entity';
@@ -94,9 +95,7 @@ export class WalletConnectService {
     return this.sessionRepository.save(session);
   }
 
-  async getActiveSessions(
-    userId: string,
-  ): Promise<WalletConnectSessionInfo[]> {
+  async getActiveSessions(userId: string): Promise<WalletConnectSessionInfo[]> {
     const sessions = await this.sessionRepository.find({
       where: {
         nexafxUserId: userId,
@@ -119,10 +118,7 @@ export class WalletConnectService {
       }));
   }
 
-  async disconnectSession(
-    userId: string,
-    sessionTopic: string,
-  ): Promise<void> {
+  async disconnectSession(userId: string, sessionTopic: string): Promise<void> {
     const session = await this.sessionRepository.findOne({
       where: { sessionTopic, nexafxUserId: userId },
     });
@@ -179,8 +175,9 @@ export class WalletConnectService {
     signedXdr: string,
   ): Promise<{ submitted: boolean; txHash: string }> {
     try {
-      const result = await (this.stellarService as any).server
-        .submitTransaction(signedXdr);
+      const result = await (
+        this.stellarService as any
+      ).server.submitTransaction(signedXdr);
 
       return {
         submitted: true,
@@ -194,9 +191,9 @@ export class WalletConnectService {
     }
   }
 
-  async getGuestBalance(publicKey: string): Promise<
-    Array<{ asset: string; balance: string }>
-  > {
+  async getGuestBalance(
+    publicKey: string,
+  ): Promise<Array<{ asset: string; balance: string }>> {
     return this.stellarService.getWalletBalances(publicKey);
   }
 
@@ -229,7 +226,7 @@ export class WalletConnectService {
       sourcePublicKey,
     );
 
-    const transaction = new (require('stellar-sdk')).TransactionBuilder(account, {
+    const transaction = new StellarSdk.TransactionBuilder(account, {
       fee: '100',
       networkPassphrase: (this.stellarService as any).networkPassphrase,
     });
@@ -237,20 +234,20 @@ export class WalletConnectService {
     switch (operationType) {
       case 'payment':
         transaction.addOperation(
-          (require('stellar-sdk')).Operation.payment({
+          StellarSdk.Operation.payment({
             destination: params.destination as string,
-            asset: (require('stellar-sdk')).Asset.native(),
+            asset: StellarSdk.Asset.native(),
             amount: params.amount as string,
           }),
         );
         break;
       case 'path_payment':
         transaction.addOperation(
-          (require('stellar-sdk')).Operation.pathPaymentStrictReceive({
-            sendAsset: (require('stellar-sdk')).Asset.native(),
+          StellarSdk.Operation.pathPaymentStrictReceive({
+            sendAsset: StellarSdk.Asset.native(),
             sendMax: params.sendMax as string,
             destination: params.destination as string,
-            destAsset: (require('stellar-sdk')).Asset.native(),
+            destAsset: StellarSdk.Asset.native(),
             destAmount: params.destAmount as string,
             path: (params.path as any[]) ?? [],
           }),
@@ -258,9 +255,9 @@ export class WalletConnectService {
         break;
       case 'manage_offer':
         transaction.addOperation(
-          (require('stellar-sdk')).Operation.manageOffer({
-            selling: (require('stellar-sdk')).Asset.native(),
-            buying: (require('stellar-sdk')).Asset.native(),
+          StellarSdk.Operation.manageOffer({
+            selling: StellarSdk.Asset.native(),
+            buying: StellarSdk.Asset.native(),
             amount: params.amount as string,
             price: params.price as string,
             offerId: (params.offerId as string) ?? '0',
@@ -268,7 +265,9 @@ export class WalletConnectService {
         );
         break;
       default:
-        throw new BadRequestException(`Unsupported operation type: ${operationType}`);
+        throw new BadRequestException(
+          `Unsupported operation type: ${operationType}`,
+        );
     }
 
     const built = transaction.setTimeout(300).build();

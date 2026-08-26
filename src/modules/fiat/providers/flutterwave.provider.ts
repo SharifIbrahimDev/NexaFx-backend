@@ -2,6 +2,7 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { v4 as uuidv4 } from 'uuid';
 import axios from 'axios';
+import * as crypto from 'crypto';
 import {
   FiatRampProvider,
   DepositInitiationResult,
@@ -17,9 +18,11 @@ export class FlutterwaveProvider implements FiatRampProvider {
   private readonly baseUrl = 'https://api.flutterwave.com/v3';
 
   constructor(private readonly configService: ConfigService) {
-    this.secretKey = this.configService.get<string>('FLUTTERWAVE_SECRET_KEY') || '';
-    this.publicKey = this.configService.get<string>('FLUTTERWAVE_PUBLIC_KEY') || '';
-    
+    this.secretKey =
+      this.configService.get<string>('FLUTTERWAVE_SECRET_KEY') || '';
+    this.publicKey =
+      this.configService.get<string>('FLUTTERWAVE_PUBLIC_KEY') || '';
+
     if (!this.secretKey) {
       this.logger.warn('FLUTTERWAVE_SECRET_KEY not configured');
     }
@@ -60,7 +63,9 @@ export class FlutterwaveProvider implements FiatRampProvider {
       );
 
       if (response.data.status !== 'success') {
-        throw new Error(`Flutterwave deposit initiation failed: ${response.data.message}`);
+        throw new Error(
+          `Flutterwave deposit initiation failed: ${response.data.message}`,
+        );
       }
 
       return {
@@ -108,7 +113,9 @@ export class FlutterwaveProvider implements FiatRampProvider {
       );
 
       if (response.data.status !== 'success') {
-        throw new Error(`Flutterwave withdrawal initiation failed: ${response.data.message}`);
+        throw new Error(
+          `Flutterwave withdrawal initiation failed: ${response.data.message}`,
+        );
       }
 
       return {
@@ -126,21 +133,20 @@ export class FlutterwaveProvider implements FiatRampProvider {
     accountNumber: string,
   ): Promise<{ accountName: string }> {
     try {
-      const response = await axios.get(
-        `${this.baseUrl}/accounts/resolve`,
-        {
-          params: {
-            account_number: accountNumber,
-            account_bank: bankCode,
-          },
-          headers: {
-            Authorization: `Bearer ${this.secretKey}`,
-          },
+      const response = await axios.get(`${this.baseUrl}/accounts/resolve`, {
+        params: {
+          account_number: accountNumber,
+          account_bank: bankCode,
         },
-      );
+        headers: {
+          Authorization: `Bearer ${this.secretKey}`,
+        },
+      });
 
       if (response.data.status !== 'success') {
-        throw new Error(`Bank account verification failed: ${response.data.message}`);
+        throw new Error(
+          `Bank account verification failed: ${response.data.message}`,
+        );
       }
 
       return {
@@ -161,7 +167,6 @@ export class FlutterwaveProvider implements FiatRampProvider {
       return false;
     }
 
-    const crypto = require('crypto');
     const hash = crypto
       .createHmac('sha256', secret)
       .update(JSON.stringify(payload))
